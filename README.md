@@ -1,4 +1,25 @@
-# Rclone Backup
+# Rclone Backup (Trojafux)
+
+Community fork of [jcwillox/hassio-rclone-backup](https://github.com/jcwillox/hassio-rclone-backup) for Home Assistant OS on amd64 and aarch64. Version 3.4.1.1 uses rclone 1.76.1 with the [Internxt token rotation fix](https://github.com/rclone/rclone/issues/9584). The scheduler and job format are unchanged.
+
+## Installation and migration
+
+Add this repository in the Home Assistant app store under **Repositories** and select **Rclone Backup (Trojafux)**.
+
+`https://github.com/Trojafux/hassio-rclone-backup`
+
+The fork is a separate app. Back up your settings locally. Stop the previous scheduler before starting the fork. Keep the same writable, persistent config path and review the job settings, especially copy versus sync, the schedule and dry-run mode. Keep credentials and config files out of GitHub. Avoid running two writers against the same remote configuration. Update any monitoring that refers to the previous app ID.
+
+For Internxt, compare only the stored expiry times locally before and after fresh jobs. Confirm remote access beyond the original expiry without manual login, then verify the next backup by name and size. An expired session may require a new login. To roll back, stop the fork before restarting the original app.
+
+## Maintenance
+
+[Suggest updates](https://github.com/Trojafux/hassio-rclone-backup/actions/workflows/release.yaml) checks the latest stable rclone release and upstream main on Mondays at 06:17 UTC. It opens review issues. Changes are never merged automatically. If GitHub disables the schedule after inactivity, re-enable it under Actions.
+
+For a release, update the Dockerfile and increment the four-part version in rclone_backup/config.yaml in the same change. Review the diff before merging. [Build and publish](https://github.com/Trojafux/hassio-rclone-backup/actions/workflows/deploy.yaml) checks the binary version, Internxt backend and a local copy on both platforms. Only main publishes the versioned multi-platform image. Wait for successful publication before updating the app. No live cloud account is used by CI.
+
+## Upstream overview
+
 Backup your Home Assistant configuration or backups to over [70 cloud providers](https://rclone.org/#providers) using [Rclone](https://rclone.org/).
 
 This pairs well with the custom integration [Auto Backup](https://github.com/jcwillox/hass-auto-backup) which provides a highly configurable way to create backups and have them deleted after a given period.
@@ -10,17 +31,6 @@ You can also directly sync your Home Configuration e.g. `/config`, `/share`, `/s
 The addon also supports monitoring rclone and configuring or exploring remotes through [rclone-webui-react](https://github.com/rclone/rclone-webui-react).
 
 ![webui-example](https://github.com/jcwillox/hassio-rclone-backup/raw/main/example.png)
-
-## Installation
-
-[![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fjcwillox%2Fhassio-rclone-backup)
-[![Open your Home Assistant instance and show the dashboard of a Supervisor add-on.](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?repository_url=https%3A%2F%2Fgithub.com%2Fjcwillox%2Fhassio-rclone-backup&addon=19a172aa_rclone_backup)
-
-Add the repository URL under **Supervisor** → **Add-on store** → **⋮** → **Manage add-on repositories**
-
-```
-https://github.com/jcwillox/hassio-rclone-backup
-```
 
 ## Example
 
