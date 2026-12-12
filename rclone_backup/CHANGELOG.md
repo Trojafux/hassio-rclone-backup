@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.4.1.1
+
+- Initial Trojafux fork with rclone 1.76.1 for Internxt token rotation.
+- Verify the rclone download and test native amd64 and aarch64 images before publishing.
+- Keep the existing scheduler and job format. Review the migration notes in the repository README before switching apps.
+
 ## 3.4.1
 
 ### 📦 Build
