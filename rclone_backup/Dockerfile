@@ -38,7 +38,7 @@ ARG BUILD_VERSION
 
 ENV LANG=C.UTF-8
 # renovate: datasource=github-releases depName=rclone packageName=rclone/rclone
-ENV RCLONE_INSTALLED_VERSION=1.74.3
+ENV RCLONE_INSTALLED_VERSION=1.76.1
 # renovate: datasource=github-releases depName=rclone-webui packageName=rclone/rclone-webui-react
 ENV RCLONE_WEBUI_INSTALLED_VERSION=2.0.5
 
@@ -51,7 +51,7 @@ RUN apk add fuse \
 COPY rootfs /
 
 # Download Web GUI
-RUN curl -LJo /tmp/currentbuild.zip https://github.com/rclone/rclone-webui-react/releases/download/v"${RCLONE_WEBUI_INSTALLED_VERSION}"/currentbuild.zip \
+RUN curl -fsSLJo /tmp/currentbuild.zip https://github.com/rclone/rclone-webui-react/releases/download/v"${RCLONE_WEBUI_INSTALLED_VERSION}"/currentbuild.zip \
     && unzip /tmp/currentbuild.zip -d /tmp \
     && mkdir -p /usr/share/rclone-webui-react \
     && mv /tmp/build/* /usr/share/rclone-webui-react \
@@ -63,18 +63,23 @@ RUN chmod a+x /etc/services.d/*/*
 
 # Install requirements for add-on
 RUN if [ "${BUILD_ARCH}" = "armhf" ]; then \
-        curl -LJo /tmp/rclone.zip https://github.com/rclone/rclone/releases/download/v"${RCLONE_INSTALLED_VERSION}"/rclone-v"${RCLONE_INSTALLED_VERSION}"-linux-arm.zip; \
+        curl -fsSLJo /tmp/rclone.zip https://github.com/rclone/rclone/releases/download/v"${RCLONE_INSTALLED_VERSION}"/rclone-v"${RCLONE_INSTALLED_VERSION}"-linux-arm.zip; \
     elif [ "${BUILD_ARCH}" = "armv7" ]; then \
-        curl -LJo /tmp/rclone.zip https://github.com/rclone/rclone/releases/download/v"${RCLONE_INSTALLED_VERSION}"/rclone-v"${RCLONE_INSTALLED_VERSION}"-linux-arm-v7.zip; \
+        curl -fsSLJo /tmp/rclone.zip https://github.com/rclone/rclone/releases/download/v"${RCLONE_INSTALLED_VERSION}"/rclone-v"${RCLONE_INSTALLED_VERSION}"-linux-arm-v7.zip; \
     elif [ "${BUILD_ARCH}" = "aarch64" ]; then \
-        curl -LJo /tmp/rclone.zip https://github.com/rclone/rclone/releases/download/v"${RCLONE_INSTALLED_VERSION}"/rclone-v"${RCLONE_INSTALLED_VERSION}"-linux-arm64.zip; \
+        curl -fsSLJo /tmp/rclone.zip https://github.com/rclone/rclone/releases/download/v"${RCLONE_INSTALLED_VERSION}"/rclone-v"${RCLONE_INSTALLED_VERSION}"-linux-arm64.zip; \
     elif [ "${BUILD_ARCH}" = "i386" ]; then \
-        curl -LJo /tmp/rclone.zip https://github.com/rclone/rclone/releases/download/v"${RCLONE_INSTALLED_VERSION}"/rclone-v"${RCLONE_INSTALLED_VERSION}"-linux-386.zip; \
+        curl -fsSLJo /tmp/rclone.zip https://github.com/rclone/rclone/releases/download/v"${RCLONE_INSTALLED_VERSION}"/rclone-v"${RCLONE_INSTALLED_VERSION}"-linux-386.zip; \
     elif [ "${BUILD_ARCH}" = "amd64" ]; then \
-        curl -LJo /tmp/rclone.zip https://github.com/rclone/rclone/releases/download/v"${RCLONE_INSTALLED_VERSION}"/rclone-v"${RCLONE_INSTALLED_VERSION}"-linux-amd64.zip; \
+        curl -fsSLJo /tmp/rclone.zip https://github.com/rclone/rclone/releases/download/v"${RCLONE_INSTALLED_VERSION}"/rclone-v"${RCLONE_INSTALLED_VERSION}"-linux-amd64.zip; \
     else \
         exit 1; \
     fi \
+    && curl -fsSL "https://downloads.rclone.org/v${RCLONE_INSTALLED_VERSION}/SHA256SUMS" -o /tmp/SHA256SUMS \
+    && case "$BUILD_ARCH" in aarch64) suffix=arm64 ;; amd64) suffix=amd64 ;; *) exit 1 ;; esac \
+    && archive="rclone-v${RCLONE_INSTALLED_VERSION}-linux-${suffix}.zip" \
+    && expected="$(awk -v file="$archive" '$2 == file || $2 == "*"file {print $1}' /tmp/SHA256SUMS)" \
+    && test -n "$expected" && echo "$expected  /tmp/rclone.zip" | sha256sum -c - \
     && unzip /tmp/rclone.zip -d /tmp \
     && cp /tmp/rclone-*/rclone /usr/bin/rclone  \
     && chmod 755 /usr/bin/rclone \
@@ -91,7 +96,7 @@ LABEL \
     io.hass.arch="${BUILD_ARCH}" \
     io.hass.type="addon" \
     io.hass.version=${BUILD_VERSION} \
-    maintainer="Josh Willox" \
+    maintainer="Trojafux" \
     org.opencontainers.image.title="${BUILD_NAME}" \
     org.opencontainers.image.description="${BUILD_DESCRIPTION}" \
     org.opencontainers.image.vendor="" \
