@@ -1,55 +1,41 @@
-name: "Release"
-
+name: Suggest updates
 on:
-  push:
-    branches:
-      - "beta"
-      - "alpha"
+  schedule:
+    - cron: '17 6 * * 1'
   workflow_dispatch:
-    inputs:
-      draft:
-        type: boolean
-        description: "Draft release"
-        default: false
-      release_type:
-        type: choice
-        description: "Release type"
-        default: "auto"
-        options:
-          - "auto"
-          - "patch"
-          - "minor"
-          - "major"
-
-env:
-  TARGET: "rclone_backup"
-
+permissions:
+  contents: read
+  issues: write
 jobs:
-  publish:
-    name: "Publish"
+  compare:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      issues: write
-      pull-requests: write
     steps:
-      - name: "Checkout the repository"
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
-          fetch-depth: 0
-
-      - name: "Setup node"
-        uses: actions/setup-node@v6
-        with:
-          node-version: lts/*
-
-      - name: "Release Package 📦"
-        run: corepack enable && pnpm dlx @jcwillox/semantic-release-config
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SEMANTIC_RELEASE_GITHUB_DRAFT: ${{ inputs.draft }}
-          SEMANTIC_RELEASE_FORCE_RELEASE: ${{ inputs.release_type }}
-          SEMANTIC_RELEASE_CHANGELOG_FILE: "${{ env.TARGET }}/CHANGELOG.md"
-          SEMANTIC_RELEASE_CMD_GENERATE_NOTES: "yq -i '.version = \"${nextRelease.version}\"' ${{ env.TARGET }}/config.yaml"
-          SEMANTIC_RELEASE_GIT_ASSETS: '["${{ env.TARGET }}/CHANGELOG.md", "${{ env.TARGET }}/config.yaml"]'
-          SEMANTIC_RELEASE_GIT_MESSAGE: "release: ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          propose() {
+            local title="$1" body="$2" count
+            count=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" | jq -s --arg t "$title" '[.[][] | select(.title==$t)] | length')
+            if [ "$count" = 0 ]; then
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+            fi
+          }
+          installed=$(sed -n 's/^ENV RCLONE_INSTALLED_VERSION=//p' rclone_backup/Dockerfile)
+          latest=$(gh api repos/rclone/rclone/releases/latest --jq .tag_name)
+          latest=${latest#v}
+          [[ $latest =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          echo "rclone $installed -> $latest"
+          if [[ $latest != "$installed" && $(printf '%s\n' "$installed" "$latest" | sort -V | tail -1) == "$latest" ]]; then
+            propose "Review rclone v$latest" "https://github.com/rclone/rclone/releases/tag/v$latest — Review the changes, update RCLONE_INSTALLED_VERSION in rclone_backup/Dockerfile and bump the app version in config.yaml in one PR. Check both builds before merging."
+          fi
+          upstream=jcwillox/hassio-rclone-backup
+          reviewed=d60e3a5e91d896ec0a762f4545d3f4fe97e3f584
+          head=$(gh api "repos/$upstream/commits/main" --jq .sha)
+          echo "Upstream $reviewed -> $head"
+          if [[ $head != "$reviewed" ]]; then
+            propose "Review upstream $head" "https://github.com/$upstream/compare/$reviewed...$head — Review and port relevant changes. Keep the fork image, workflows and app version. Update reviewed in .github/workflows/release.yaml after review."
+          fi
